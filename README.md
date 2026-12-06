@@ -77,18 +77,30 @@ All PayPal calls go to the **sandbox** (`https://api-m.sandbox.paypal.com`); the
 
 ## Architecture
 
-```
-Browser (Next.js 16 / React 19, Tailwind)
-  │  SSE /api/events (live activity panel)
-  ▼
-Next.js route handlers (Node)
-  ├─ agents       the payment agent
-  ├─ lib/wedding  cents and calendar-day rules, contract read and checks, timeline, cash warnings, payments
-  ├─ lib/agent    Guard (caps, allowlist, approvals, idempotency, audit) around create_vendor_order
-  ├─ lib/paypal   typed PayPal client: sandbox REST (OAuth cache, PayPal-Request-Id, debug_id) or in-memory mock
-  ├─ lib/ai       Claude Haiku 5.5 structured output, with a daily spend cap
-  ├─ webhooks     verify → ledger → handlers
-  └─ .data/       local JSON: contracts, ledger, audit log, AI spend (mock PayPal state in mock mode)
+```mermaid
+flowchart LR
+  subgraph browser["Browser · Next.js 16, React 19, Tailwind"]
+    UI["Contracts, timeline<br/>and live activity panel"]
+  end
+  UI --> API
+  API -.->|"SSE /api/events"| UI
+  subgraph server["Next.js route handlers · Node"]
+    API["Route handlers<br/>one plan per browser cookie"]
+    WEDDING["lib/wedding<br/>cents and calendar-day rules<br/>contract read and checks · timeline<br/>cash warnings · payments"]
+    AGENT["agents · payment agent"]
+    GUARD["lib/agent · Guard around create_vendor_order<br/>caps · allowlist · approvals<br/>idempotency · audit"]
+    PAYPAL["lib/paypal<br/>typed sandbox REST client<br/>OAuth cache · PayPal-Request-Id · debug_id<br/>or in-memory mock"]
+    AI["lib/ai<br/>Claude Haiku 5.5 structured output<br/>daily spend cap"]
+    WH["webhooks<br/>verify → keep own orders only<br/>→ ledger → handlers"]
+  end
+  COUPLE(("Couple approves")) -.-> GUARD
+  API --> WEDDING
+  WEDDING --> AI
+  WEDDING --> AGENT
+  AGENT --> GUARD --> PAYPAL --> PPAPI[("PayPal sandbox API")]
+  PPAPI -.->|"webhook events"| WH
+  WH --> DATA[(".data/ local JSON<br/>contracts · ledger · audit log · AI spend")]
+  GUARD --> DATA
 ```
 
 Each browser gets its own plan through a cookie, so people trying the hosted copy don't see each other's contracts, approvals, budget, audit entries or webhooks. Every hackathon entry shares one PayPal sandbox app, and PayPal sends each of them every entry's webhooks, so the app keeps only an event that names an order or capture it made itself, and shows it only to the couple whose payment it is.
