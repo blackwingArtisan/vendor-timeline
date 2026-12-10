@@ -1,5 +1,13 @@
 # Wedding Vendor Timeline
 
+![Vendor Timeline demo: the payment agent proposes the overdue $600 florist deposit and stops for approval, PayPal checkout opens for exactly that amount, then the Guard refuses a $5,000 request the signed contract does not support](docs/media/demo.gif)
+
+*Recorded in practice mode: fictional sample vendors, mock AI and a simulated PayPal checkout, so no real money moves. The hosted copy runs on the PayPal sandbox.* **[Watch the 90-second walkthrough (MP4)](docs/media/walkthrough.mp4)**
+
+**Model proposes, code decides.** Claude Haiku reads each contract's payment terms and proposes the most urgent payment. Code checks every amount against the confirmed contract, and a Guard enforces per-action and daily caps, a payee allowlist, idempotency and a human approval before any PayPal order exists.
+
+**Tested.** 372 Vitest unit tests (Guard caps, approvals, refusals, webhook matching, AI spend cap) run against mock PayPal, with Playwright end-to-end suites for every flow on mock PayPal and the PayPal sandbox.
+
 **Three new things for couples paying wedding vendors.**
 1. **A cash plan limited to what the contracts allow.** When a month is over budget, code finds the fewest, smallest moves the signed contracts permit: pay a balance early, quoting the contract's own date sentence, or ask a vendor for a later date before the wedding. Nothing outside the contracts is suggested.
 2. **A reply link for the vendor.** The vendor opens it on a phone with no account, taps Yes, No or another date, and gives the PayPal email they want paid. No couple-side tool with a vendor reply link was found in our scan.
